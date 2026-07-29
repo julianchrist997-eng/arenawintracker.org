@@ -1285,6 +1285,14 @@ async function loadChampionList() {
   );
   const champData = await champRes.json();
 
+  // Dedupe nach numerischem champion.key (nicht nach c.id/Name!): seit
+  // dem League-Classic-Patch (29.07.2026) liefert DDragon fuer manche
+  // Champions zusaetzliche Eintraege mit eigenem c.id (z.B. Classic-
+  // Varianten), die aber denselben numerischen key wie der normale
+  // Champion haben - ohne diesen Filter tauchen Champions doppelt im
+  // Grid auf (z.B. Heimerdinger, Miss Fortune) und die Gesamtzahl
+  // ("X / Y champions") stimmt nicht mehr mit dem echten Roster ueberein.
+  const seenKeys = new Set();
   championList = Object.values(champData.data)
     .map((c) => ({
       key: c.key,
@@ -1292,6 +1300,11 @@ async function loadChampionList() {
       name: c.name,
       icon: `https://ddragon.leagueoflegends.com/cdn/${latest}/img/champion/${c.image.full}`
     }))
+    .filter((c) => {
+      if (seenKeys.has(c.key)) return false;
+      seenKeys.add(c.key);
+      return true;
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 
   championByApiName = {};
