@@ -1285,26 +1285,26 @@ async function loadChampionList() {
   );
   const champData = await champRes.json();
 
-  // Dedupe nach numerischem champion.key (nicht nach c.id/Name!): seit
-  // dem League-Classic-Patch (29.07.2026) liefert DDragon fuer manche
-  // Champions zusaetzliche Eintraege mit eigenem c.id (z.B. Classic-
-  // Varianten), die aber denselben numerischen key wie der normale
-  // Champion haben - ohne diesen Filter tauchen Champions doppelt im
-  // Grid auf (z.B. Heimerdinger, Miss Fortune) und die Gesamtzahl
-  // ("X / Y champions") stimmt nicht mehr mit dem echten Roster ueberein.
-  const seenKeys = new Set();
+  // Ausschluss von "Jade_"-Eintraegen: seit dem League-Classic-Patch
+  // (29.07.2026) enthaelt DDragons champion.json zusaetzlich zu jedem
+  // "originalen 40+20"-Champion (Classic-Roster) einen zweiten Eintrag
+  // mit Praefix "Jade_" im id-Feld (z.B. "Jade_Ahri", key "60103" statt
+  // "103" - Original-key + 60000). Das ist kein eigener spielbarer
+  // Champion, sondern offenbar ein Chroma/Skin-Line-Objekt, das
+  // faelschlich im champion.json auftaucht. Bestaetigt per Live-Check
+  // (Konsole auf arenawintracker.org, 29.07.2026): 233 statt 173
+  // Champions, exakt 60 Duplikate, alle mit "Jade_"-Praefix + key+60000.
+  // Zusaetzlich numerische Sicherheitsschwelle (key >= 10000), falls
+  // Riot das Praefix mal aendert - echte champion.key liegen aktuell
+  // alle deutlich unter 1000.
   championList = Object.values(champData.data)
+    .filter((c) => !c.id.startsWith("Jade_") && Number(c.key) < 10000)
     .map((c) => ({
       key: c.key,
       id: c.id,
       name: c.name,
       icon: `https://ddragon.leagueoflegends.com/cdn/${latest}/img/champion/${c.image.full}`
     }))
-    .filter((c) => {
-      if (seenKeys.has(c.key)) return false;
-      seenKeys.add(c.key);
-      return true;
-    })
     .sort((a, b) => a.name.localeCompare(b.name));
 
   championByApiName = {};
